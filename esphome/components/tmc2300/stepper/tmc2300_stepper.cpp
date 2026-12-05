@@ -69,8 +69,13 @@ void TMC2300Stepper::loop() {
   // Compute speed and direction
   const time_t now = micros();
   this->calculate_speed_(now);
-  const int32_t to_target = (this->target_position - this->current_position);
-  this->current_direction = (to_target != 0 ? (Direction) (to_target / abs(to_target)) : Direction::STANDSTILL);
+  /* Take the direction from the speed ramp, not from the sign of the
+   * remaining distance. When the target moves to the other side the ramp
+   * first brakes down to a standstill, and until it gets there the motor is
+   * still turning the old way. Deriving the direction from the target here
+   * would invert VACTUAL at full speed and lose steps. It would also count
+   * the INDEX pulses of the overshoot in the wrong direction. */
+  this->current_direction = this->motion_direction_;
 
   int32_t vactual_ = this->speed_to_vactual(this->current_speed_);
 

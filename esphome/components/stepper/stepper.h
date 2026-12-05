@@ -21,7 +21,7 @@ enum Direction : int8_t {
 enum Mode : int8_t {
   ACCELERATION = 1,
   MAX_SPEED = 0,
-  DECELERATION = 1,
+  DECELERATION = -1,
 };
 
 class Stepper {
@@ -36,6 +36,7 @@ class Stepper {
   virtual void stop() {
     this->target_position = this->current_position;
     this->current_direction = Direction::STANDSTILL;
+    this->motion_direction_ = Direction::STANDSTILL;
   }
 
   int32_t current_position{0};
@@ -46,6 +47,14 @@ class Stepper {
   void calculate_speed_(time_t now);
   Direction should_step_(time_t now);
   int32_t should_step_();
+
+  /* Direction the motor is actually turning in. This is NOT simply the
+   * direction of the target: when the target moves to the other side while
+   * the motor is still running, the ramp first has to brake down to a
+   * standstill, and during that braking the motor keeps turning the old way.
+   * Consumers must drive the motor from this, not from the sign of
+   * (target_position - current_position). */
+  Direction motion_direction_{Direction::STANDSTILL};
 
   float acceleration_{1e6f};
   float deceleration_{1e6f};
